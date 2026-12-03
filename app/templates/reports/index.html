@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}Reports &amp; Analytics{% endblock %}
+{% block page_title %}HR &amp; Payroll Reports and Analytics{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+  <div class="card-body py-2">
+    <form class="row g-2 align-items-end" method="GET">
+      <div class="col-md-2"><label class="form-label small mb-0">From Date</label><input type="date" name="start_date" class="form-control form-control-sm" value="{{ start_date }}"></div>
+      <div class="col-md-2"><label class="form-label small mb-0">To Date</label><input type="date" name="end_date" class="form-control form-control-sm" value="{{ end_date }}"></div>
+      <div class="col-md-3">
+        <label class="form-label small mb-0">Department</label>
+        <select name="department_id" class="form-select form-select-sm">
+          <option value="">All Departments</option>
+          {% for d in departments %}<option value="{{ d.id }}" {% if d.id == selected_dept_id %}selected{% endif %}>{{ d.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small mb-0">Employee (for Salary History)</label>
+        <select name="employee_id" class="form-select form-select-sm">
+          <option value="">All Employees</option>
+          {% for e in employees %}<option value="{{ e.id }}" {% if e.id == selected_emp_id %}selected{% endif %}>{{ e.employee_code }} - {{ e.full_name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-1">
+        <button type="submit" class="btn btn-sm btn-primary flex-grow-1">Apply</button>
+        <a href="{{ url_for('reports.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Export Actions -->
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <a href="{{ url_for('reports.export_report', report_type='recruitment', fmt='xlsx') }}" class="btn btn-sm btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i>Recruitment Excel</a>
+  <a href="{{ url_for('reports.export_report', report_type='recruitment', fmt='pdf') }}" class="btn btn-sm btn-outline-danger"><i class="bi bi-file-earmark-pdf me-1"></i>Recruitment PDF</a>
+  <a href="{{ url_for('reports.export_report', report_type='employees', fmt='xlsx') }}" class="btn btn-sm btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i>Employees Excel</a>
+  <a href="{{ url_for('reports.export_report', report_type='employees', fmt='pdf') }}" class="btn btn-sm btn-outline-danger"><i class="bi bi-file-earmark-pdf me-1"></i>Employees PDF</a>
+  <a href="{{ url_for('reports.export_report', report_type='payroll', fmt='xlsx') }}" class="btn btn-sm btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i>Payroll Excel</a>
+  <a href="{{ url_for('reports.export_report', report_type='payroll', fmt='pdf') }}" class="btn btn-sm btn-outline-danger"><i class="bi bi-file-earmark-pdf me-1"></i>Payroll PDF</a>
+</div>
+
+<div class="row g-4">
+  <!-- Recruitment Summary -->
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Recruitment Analytics</div>
+      <div class="card-body small">
+        <div class="row g-2 mb-3 text-center">
+          <div class="col-3 border-end"><div class="text-muted">Total</div><div class="fs-5 fw-bold">{{ rec_summary.total }}</div></div>
+          <div class="col-3 border-end"><div class="text-muted">Shortlisted</div><div class="fs-5 fw-bold text-primary">{{ rec_summary.shortlisted }}</div></div>
+          <div class="col-3 border-end"><div class="text-muted">Selected</div><div class="fs-5 fw-bold text-success">{{ rec_summary.selected }}</div></div>
+          <div class="col-3"><div class="text-muted">Conversion</div><div class="fs-5 fw-bold">{{ rec_summary.conversion_rate }}%</div></div>
+        </div>
+        <h6 class="fw-bold">By Recruitment Source</h6>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          {% for k, v in rec_summary.by_source.items() %}<span class="badge badge-soft-primary">{{ k }}: {{ v }}</span>{% endfor %}
+        </div>
+        <h6 class="fw-bold">By Experience Band</h6>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          {% for k, v in rec_summary.by_experience.items() %}<span class="badge badge-soft-secondary">{{ k }}: {{ v }}</span>{% endfor %}
+        </div>
+        <h6 class="fw-bold">By Position</h6>
+        <div class="d-flex flex-wrap gap-2">
+          {% for k, v in rec_summary.by_position.items() %}<span class="badge badge-soft-info">{{ k }}: {{ v }}</span>{% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Employee Summary -->
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Workforce Analytics</div>
+      <div class="card-body small">
+        <div class="row g-2 mb-3 text-center">
+          <div class="col-4 border-end"><div class="text-muted">Total</div><div class="fs-5 fw-bold">{{ emp_summary.total }}</div></div>
+          <div class="col-4 border-end"><div class="text-muted">Active</div><div class="fs-5 fw-bold text-success">{{ emp_summary.active }}</div></div>
+          <div class="col-4"><div class="text-muted">Inactive/Separated</div><div class="fs-5 fw-bold text-danger">{{ emp_summary.inactive }}</div></div>
+        </div>
+        <h6 class="fw-bold">Department-wise Headcount</h6>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          {% for k, v in emp_summary.by_dept.items() %}<span class="badge badge-soft-primary">{{ k }}: {{ v }}</span>{% endfor %}
+        </div>
+        <h6 class="fw-bold">Designation-wise Headcount</h6>
+        <div class="d-flex flex-wrap gap-2">
+          {% for k, v in emp_summary.by_desig.items() %}<span class="badge badge-soft-secondary">{{ k }}: {{ v }}</span>{% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vacancy Statistics -->
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header">Vacancy-wise Recruitment Statistics</div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0 small">
+          <thead><tr><th>Job ID</th><th>Title</th><th>Vacancies</th><th>Applicants</th><th>Shortlisted</th><th>Selected</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for v in vacancy_stats %}
+            <tr>
+              <td>{{ v.job_code }}</td><td>{{ v.title }}</td><td>{{ v.vacancies }}</td><td>{{ v.applicants }}</td><td>{{ v.shortlisted }}</td><td>{{ v.selected }}</td>
+              <td><span class="badge badge-soft-primary">{{ v.status }}</span></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="text-center py-3 text-muted">No vacancies available.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payroll Summary -->
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Monthly Payroll Summary</div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0 small">
+          <thead><tr><th>Period</th><th>Gross</th><th>Deductions</th><th>Net Pay</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for p in payrolls %}
+            <tr>
+              <td><a href="{{ url_for('payroll.payroll_detail', payroll_id=p.id) }}">{{ p.period_label }}</a></td>
+              <td>INR {{ "{:,.2f}".format(p.total_gross or 0) }}</td>
+              <td>INR {{ "{:,.2f}".format(p.total_deductions or 0) }}</td>
+              <td class="fw-bold">INR {{ "{:,.2f}".format(p.total_net or 0) }}</td>
+              <td><span class="badge badge-soft-primary">{{ p.status }}</span></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-center py-3 text-muted">No payroll data.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Department Payroll -->
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Department-wise Payroll {% if latest_payroll %}({{ latest_payroll.period_label }}){% endif %}</div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0 small">
+          <thead><tr><th>Department</th><th>Gross</th><th>Deductions</th><th>Net Payable</th></tr></thead>
+          <tbody>
+            {% for dname, vals in dept_payroll.items() %}
+            <tr>
+              <td class="fw-semibold">{{ dname }}</td>
+              <td>INR {{ "{:,.2f}".format(vals.gross) }}</td>
+              <td>INR {{ "{:,.2f}".format(vals.deductions) }}</td>
+              <td class="fw-bold text-primary">INR {{ "{:,.2f}".format(vals.net) }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center py-3 text-muted">No department payroll data.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  {% if salary_history %}
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header">Selected Employee Salary History</div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0 small">
+          <thead><tr><th>Period</th><th>Gross</th><th>Deductions</th><th>Net Salary</th><th>Payroll Status</th></tr></thead>
+          <tbody>
+            {% for sh in salary_history %}
+            <tr>
+              <td>{{ sh.payroll.period_label }}</td>
+              <td>INR {{ "{:,.2f}".format(sh.gross_salary) }}</td>
+              <td>INR {{ "{:,.2f}".format(sh.total_deductions) }}</td>
+              <td class="fw-bold">INR {{ "{:,.2f}".format(sh.net_salary) }}</td>
+              <td>{{ sh.payroll.status }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}System Settings{% endblock %}
+{% block page_title %}Application &amp; Payroll Settings{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-sliders me-2"></i>Company, HR &amp; Payroll Configuration</div>
+      <div class="card-body">
+        <form method="POST" enctype="multipart/form-data" data-loading>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="update_settings">
+
+          <h6 class="fw-bold text-primary mb-3">Company Profile</h6>
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Company Name</label>
+              <input type="text" name="company_name" class="form-control" value="{{ settings.get('company_name', '') }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Tagline</label>
+              <input type="text" name="company_tagline" class="form-control" value="{{ settings.get('company_tagline', '') }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Contact Phone</label>
+              <input type="text" name="company_phone" class="form-control" value="{{ settings.get('company_phone', '') }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">HR Contact Email</label>
+              <input type="email" name="company_email" class="form-control" value="{{ settings.get('company_email', '') }}">
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Company Address</label>
+              <textarea name="company_address" class="form-control" rows="2">{{ settings.get('company_address', '') }}</textarea>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Company Logo (PNG/JPG)</label>
+              <input type="file" name="company_logo_file" class="form-control" accept=".png,.jpg,.jpeg">
+            </div>
+          </div>
+
+          <h6 class="fw-bold text-primary mb-3">Payroll &amp; Attendance Rules</h6>
+          <div class="row g-3 mb-4">
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Working Days / Month</label>
+              <input type="number" name="working_days_per_month" class="form-control" min="20" max="31" value="{{ settings.get('working_days_per_month', '26') }}">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Payment Date (Day)</label>
+              <input type="number" name="salary_payment_date" class="form-control" min="1" max="31" value="{{ settings.get('salary_payment_date', '7') }}">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Financial Year</label>
+              <input type="text" name="financial_year" class="form-control" value="{{ settings.get('financial_year', '2026-2027') }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Salary Calculation Method</label>
+              <select name="salary_calculation_method" class="form-select">
+                <option value="prorated_working_days" {% if settings.get('salary_calculation_method') == 'prorated_working_days' %}selected{% endif %}>Prorated by Working Days</option>
+                <option value="calendar_days" {% if settings.get('salary_calculation_method') == 'calendar_days' %}selected{% endif %}>Calendar Days in Month</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Overtime Multiplier</label>
+              <input type="text" name="overtime_multiplier" class="form-control" value="{{ settings.get('overtime_multiplier', '1.5') }}">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Default PF (%)</label>
+              <input type="text" name="default_pf_rate" class="form-control" value="{{ settings.get('default_pf_rate', '12.00') }}">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Default ESI (%)</label>
+              <input type="text" name="default_esi_rate" class="form-control" value="{{ settings.get('default_esi_rate', '0.75') }}">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Default PT (INR)</label>
+              <input type="text" name="default_pt_amount" class="form-control" value="{{ settings.get('default_pt_amount', '200.00') }}">
+            </div>
+          </div>
+
+          <h6 class="fw-bold text-primary mb-3">HR Lists &amp; Permissions</h6>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Designations (comma-separated)</label>
+            <textarea name="designations" class="form-control" rows="2">{{ settings.get('designations', '') }}</textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Recruitment Sources (comma-separated)</label>
+            <textarea name="recruitment_sources" class="form-control" rows="2">{{ settings.get('recruitment_sources', '') }}</textarea>
+          </div>
+          <div class="form-check mb-4">
+            <input class="form-check-input" type="checkbox" id="execHrJobs" name="exec_hr_can_create_jobs" {% if settings.get('exec_hr_can_create_jobs', 'true') == 'true' %}checked{% endif %}>
+            <label class="form-check-label" for="execHrJobs">Allow Executive HR to create and manage job openings</label>
+          </div>
+
+          <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle me-1"></i>Save Configuration</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5 d-flex flex-column gap-4">
+    <!-- Departments -->
+    <div class="card">
+      <div class="card-header"><i class="bi bi-building me-2"></i>Departments ({{ departments|length }})</div>
+      <div class="card-body">
+        <form method="POST" class="row g-2 mb-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="add_department">
+          <div class="col-6"><input type="text" name="dept_name" class="form-control form-control-sm" placeholder="Department Name" required></div>
+          <div class="col-3"><input type="text" name="dept_code" class="form-control form-control-sm" placeholder="Code" required></div>
+          <div class="col-3"><button class="btn btn-sm btn-outline-primary w-100" type="submit">Add</button></div>
+        </form>
+        <div class="d-flex flex-wrap gap-2">
+          {% for d in departments %}
+            <span class="badge badge-soft-primary px-2 py-1">{{ d.code }}: {{ d.name }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Leave Types -->
+    <div class="card">
+      <div class="card-header"><i class="bi bi-calendar2-week me-2"></i>Leave Types ({{ leave_types|length }})</div>
+      <div class="card-body">
+        <form method="POST" class="row g-2 mb-3 align-items-center">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="add_leave_type">
+          <div class="col-5"><input type="text" name="lt_name" class="form-control form-control-sm" placeholder="Name" required></div>
+          <div class="col-2"><input type="text" name="lt_code" class="form-control form-control-sm" placeholder="Code" required></div>
+          <div class="col-2"><input type="number" step="0.5" name="lt_quota" class="form-control form-control-sm" value="12"></div>
+          <div class="col-3"><button class="btn btn-sm btn-outline-primary w-100" type="submit">Add</button></div>
+          <div class="col-12 form-check ms-2">
+            <input type="checkbox" class="form-check-input" id="ltPaid" name="lt_is_paid" checked>
+            <label class="form-check-label small" for="ltPaid">Paid Leave</label>
+          </div>
+        </form>
+        <ul class="list-group list-group-flush small">
+          {% for lt in leave_types %}
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span><strong>{{ lt.code }}</strong> - {{ lt.name }}</span>
+            <span>{{ lt.default_annual_quota }} days/yr &bull; {{ 'Paid' if lt.is_paid else 'Unpaid' }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    <!-- Payroll Components -->
+    <div class="card">
+      <div class="card-header"><i class="bi bi-calculator me-2"></i>Payroll Components ({{ salary_components|length }})</div>
+      <div class="card-body">
+        <form method="POST" class="row g-2 mb-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="add_salary_component">
+          <div class="col-4"><input type="text" name="sc_name" class="form-control form-control-sm" placeholder="Name" required></div>
+          <div class="col-3"><input type="text" name="sc_code" class="form-control form-control-sm" placeholder="Code" required></div>
+          <div class="col-3">
+            <select name="sc_type" class="form-select form-select-sm">
+              <option value="Earning">Earning</option>
+              <option value="Deduction">Deduction</option>
+            </select>
+          </div>
+          <div class="col-2"><button class="btn btn-sm btn-outline-primary w-100" type="submit">Add</button></div>
+        </form>
+        <ul class="list-group list-group-flush small">
+          {% for sc in salary_components %}
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span><strong>{{ sc.code }}</strong> - {{ sc.name }}</span>
+            <span class="badge badge-soft-{{ 'success' if sc.component_type == 'Earning' else 'warning' }}">{{ sc.component_type }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

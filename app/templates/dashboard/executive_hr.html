@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Executive HR Dashboard{% endblock %}
+{% block page_title %}Executive HR Operations Dashboard{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card kpi-card kpi-navy"><div class="card-body">
+      <div class="kpi-label">Total Candidates</div><div class="kpi-value">{{ kpis.total_candidates }}</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card kpi-card"><div class="card-body">
+      <div class="kpi-label">New / Contacted</div><div class="kpi-value">{{ kpis.new_candidates }} / {{ kpis.contacted_candidates }}</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card kpi-card kpi-success"><div class="card-body">
+      <div class="kpi-label">Interested / Shortlisted</div><div class="kpi-value">{{ kpis.interested_candidates }} / {{ kpis.shortlisted_candidates }}</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card kpi-card kpi-warning"><div class="card-body">
+      <div class="kpi-label">Upcoming Interviews</div><div class="kpi-value">{{ kpis.upcoming_interviews }}</div>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card kpi-card kpi-danger"><div class="card-body">
+      <div class="kpi-label">Awaiting Head HR Approval</div><div class="kpi-value">{{ kpis.awaiting_approval }}</div>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card kpi-card"><div class="card-body">
+      <div class="kpi-label">Active Job Vacancies</div><div class="kpi-value">{{ kpis.active_vacancies }}</div>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card kpi-card kpi-navy"><div class="card-body">
+      <div class="kpi-label">Payroll Status</div><div class="fw-bold fs-6 mt-1">{{ kpis.payroll_draft_status }}</div>
+    </div></div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between">
+        <span>Recent Candidates</span>
+        <a href="{{ url_for('recruitment.candidate_create') }}" class="btn btn-sm btn-primary">+ Register Candidate</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 small">
+          <thead><tr><th>ID</th><th>Name</th><th>Position</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for c in recent_candidates %}
+            <tr>
+              <td><a href="{{ url_for('recruitment.candidate_detail', candidate_id=c.id) }}">{{ c.candidate_code }}</a></td>
+              <td>{{ c.full_name }}</td>
+              <td>{{ c.applied_position }}</td>
+              <td><span class="badge badge-soft-primary">{{ c.status }}</span></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted py-3">No recent candidates.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between">
+        <span>Upcoming Interviews</span>
+        <a href="{{ url_for('recruitment.interview_list') }}" class="btn btn-sm btn-outline-primary">View All</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 small">
+          <thead><tr><th>Candidate</th><th>Date &amp; Time</th><th>Mode</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for iv in upcoming_interviews %}
+            <tr>
+              <td><a href="{{ url_for('recruitment.candidate_detail', candidate_id=iv.candidate_id) }}">{{ iv.candidate.full_name }}</a></td>
+              <td>{{ iv.interview_date.strftime('%d %b') }} {{ iv.interview_time.strftime('%H:%M') }}</td>
+              <td>{{ iv.mode }}</td>
+              <td><span class="badge badge-soft-info">{{ iv.status }}</span></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted py-3">No upcoming interviews scheduled.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Pending &amp; Overdue Follow-ups</div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 small">
+          <thead><tr><th>Candidate</th><th>Next Follow-up</th><th>Method</th><th>Remarks</th></tr></thead>
+          <tbody>
+            {% for f in pending_followups %}
+            <tr>
+              <td><a href="{{ url_for('recruitment.candidate_detail', candidate_id=f.candidate_id) }}">{{ f.candidate.full_name }}</a></td>
+              <td>
+                {% if f.next_followup_date and f.next_followup_date < today %}
+                  <span class="badge badge-soft-danger">Overdue: {{ f.next_followup_date.strftime('%d %b') }}</span>
+                {% elif f.next_followup_date %}
+                  <span class="badge badge-soft-warning">{{ f.next_followup_date.strftime('%d %b') }}</span>
+                {% else %}-{% endif %}
+              </td>
+              <td>{{ f.contact_method }}</td>
+              <td>{{ f.remarks[:50] }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted py-3">No pending follow-ups.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Recent Recruitment Activities</div>
+      <div class="list-group list-group-flush small">
+        {% for act in recent_activities %}
+        <div class="list-group-item d-flex justify-content-between">
+          <span><strong>{{ act.action }}</strong> &mdash; {{ act.details or act.module }}</span>
+          <span class="text-muted ms-2">{{ act.created_at.strftime('%d %b %H:%M') }}</span>
+        </div>
+        {% else %}
+        <div class="p-3 text-center text-muted">No recruitment activities logged yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

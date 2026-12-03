@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">{{ title }}</div>
+  <div class="card-body">
+    <form method="POST" data-loading>
+      {{ form.hidden_tag() }}
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Candidate *</label>
+          {{ form.candidate_id(class="form-select") }}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Job Position</label>
+          {{ form.job_opening_id(class="form-select") }}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Interview Date *</label>
+          {{ form.interview_date(class="form-control") }}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Interview Time *</label>
+          {{ form.interview_time(class="form-control") }}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Mode *</label>
+          {{ form.mode(class="form-select") }}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Interview Location (if In Person)</label>
+          {{ form.location(class="form-control", placeholder="YULA Head Office / Site Office") }}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Meeting Link (if Online)</label>
+          {{ form.meeting_link(class="form-control", placeholder="https://...") }}
+        </div>
+        <div class="col-12">
+          <label class="form-label fw-semibold">Interviewers *</label>
+          {{ form.interviewers(class="form-control") }}
+        </div>
+        <div class="col-12">
+          <label class="form-label fw-semibold">Notes</label>
+          {{ form.notes(class="form-control", rows="2") }}
+        </div>
+      </div>
+      <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Schedule Interview</button>
+        <a href="{{ url_for('recruitment.interview_list') }}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% block title %}Head HR Dashboard{% endblock %}
+{% block page_title %}Head HR Executive Dashboard{% endblock %}
+
+{% block content %}
+<!-- KPI Grid -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-3">
+    <div class="card kpi-card kpi-navy h-100"><div class="card-body d-flex justify-content-between align-items-center">
+      <div><div class="kpi-label">Total Employees</div><div class="kpi-value">{{ kpis.total_employees }}</div><small class="text-muted">{{ kpis.active_employees }} Active</small></div>
+      <div class="kpi-icon"><i class="bi bi-people-fill"></i></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-3">
+    <div class="card kpi-card h-100"><div class="card-body d-flex justify-content-between align-items-center">
+      <div><div class="kpi-label">Active Job Openings</div><div class="kpi-value">{{ kpis.active_jobs }}</div><small class="text-muted">Open positions</small></div>
+      <div class="kpi-icon"><i class="bi bi-briefcase-fill"></i></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-3">
+    <div class="card kpi-card kpi-success h-100"><div class="card-body d-flex justify-content-between align-items-center">
+      <div><div class="kpi-label">Total Candidates</div><div class="kpi-value">{{ kpis.total_candidates }}</div><small class="text-muted">{{ kpis.shortlisted_candidates }} Shortlisted</small></div>
+      <div class="kpi-icon text-success bg-success-subtle"><i class="bi bi-person-lines-fill"></i></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-3">
+    <div class="card kpi-card kpi-warning h-100"><div class="card-body d-flex justify-content-between align-items-center">
+      <div><div class="kpi-label">Upcoming Interviews</div><div class="kpi-value">{{ kpis.upcoming_interviews }}</div><small class="text-muted">{{ kpis.pending_recruitment_approvals }} Awaiting Approval</small></div>
+      <div class="kpi-icon text-warning bg-warning-subtle"><i class="bi bi-calendar-event-fill"></i></div>
+    </div></div>
+  </div>
+  <div class="col-12 col-md-6">
+    <div class="card kpi-card kpi-success h-100"><div class="card-body d-flex justify-content-between align-items-center">
+      <div><div class="kpi-label">Latest Approved Monthly Payroll</div><div class="kpi-value">INR {{ "{:,.2f}".format(kpis.monthly_payroll_expenditure) }}</div></div>
+      <div class="kpi-icon text-success bg-success-subtle"><i class="bi bi-currency-rupee"></i></div>
+    </div></div>
+  </div>
+  <div class="col-12 col-md-6">
+    <div class="card kpi-card kpi-danger h-100"><div class="card-body d-flex justify-content-between align-items-center">
+      <div><div class="kpi-label">Pending Payroll Approvals</div><div class="kpi-value">{{ kpis.pending_payroll_approvals }}</div><small class="text-muted">Submitted by Executive HR</small></div>
+      <div class="kpi-icon text-danger bg-danger-subtle"><i class="bi bi-clipboard2-check-fill"></i></div>
+    </div></div>
+  </div>
+</div>
+
+<!-- Charts -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Monthly Recruitment Trends</div>
+      <div class="card-body"><canvas id="chartRecruitmentTrends" height="140"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Monthly Payroll Expenditure (INR)</div>
+      <div class="card-body"><canvas id="chartPayrollTrend" height="140"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">Candidate Status Distribution</div>
+      <div class="card-body"><canvas id="chartCandidateStatus" height="200"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">Department-wise Employees</div>
+      <div class="card-body"><canvas id="chartDeptDist" height="200"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">Recruitment Source Distribution</div>
+      <div class="card-body"><canvas id="chartSourceDist" height="200"></canvas></div>
+    </div>
+  </div>
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header">Employee Joining Trends (Last 6 Months)</div>
+      <div class="card-body"><canvas id="chartJoiningTrend" height="80"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- Action Lists -->
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Pending Candidate Approvals</span>
+        <a href="{{ url_for('recruitment.candidate_list', status='Awaiting Head HR Approval') }}" class="btn btn-sm btn-outline-primary">View All</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 small">
+          <thead><tr><th>Candidate</th><th>Position</th><th>Submitted</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for ap in pending_approvals %}
+            <tr>
+              <td class="fw-semibold">{{ ap.candidate.full_name }}</td>
+              <td>{{ ap.candidate.applied_position }}</td>
+              <td>{{ ap.submitted_at.strftime('%d %b %Y') }}</td>
+              <td><a href="{{ url_for('recruitment.candidate_detail', candidate_id=ap.candidate.id) }}" class="btn btn-sm btn-primary">Review</a></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted py-3">No candidates awaiting Head HR decision.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Pending Payroll Approvals</span>
+        <a href="{{ url_for('payroll.index') }}" class="btn btn-sm btn-outline-primary">Go to Payroll</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 small">
+          <thead><tr><th>Period</th><th>Net Total</th><th>Submitted By</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for p in pending_payrolls %}
+            <tr>
+              <td class="fw-semibold">{{ p.period_label }}</td>
+              <td>INR {{ "{:,.2f}".format(p.total_net or 0) }}</td>
+              <td>{{ p.submitted_by.full_name if p.submitted_by else '-' }}</td>
+              <td><a href="{{ url_for('payroll.payroll_detail', payroll_id=p.id) }}" class="btn btn-sm btn-primary">Review</a></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted py-3">No payrolls awaiting approval.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Recent Candidate Applications</div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 small">
+          <thead><tr><th>Code</th><th>Name</th><th>Position</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for c in recent_candidates %}
+            <tr>
+              <td><a href="{{ url_for('recruitment.candidate_detail', candidate_id=c.id) }}">{{ c.candidate_code }}</a></td>
+              <td>{{ c.full_name }}</td>
+              <td>{{ c.applied_position }}</td>
+              <td><span class="badge badge-soft-primary">{{ c.status }}</span></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted py-3">No candidates registered yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Recent HR Activities</div>
+      <div class="list-group list-group-flush small">
+        {% for act in recent_activities %}
+        <div class="list-group-item d-flex justify-content-between">
+          <span><strong>{{ act.action }}</strong> &mdash; {{ act.details or act.module }}</span>
+          <span class="text-muted text-nowrap ms-2">{{ act.created_at.strftime('%d %b %H:%M') }}</span>
+        </div>
+        {% else %}
+        <div class="p-3 text-center text-muted">No recent activities.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const chartData = {{ charts|tojson }};
+const palette = ['#0F2547', '#2563EB', '#16A34A', '#D97706', '#DC2626', '#0EA5E9', '#64748B', '#7C3AED'];
+
+new Chart(document.getElementById('chartRecruitmentTrends'), {
+  type: 'line',
+  data: { labels: chartData.recruitment_trend.labels, datasets: [{ label: 'Applications', data: chartData.recruitment_trend.data, borderColor: '#2563EB', backgroundColor: 'rgba(37,99,235,0.1)', fill: true, tension: 0.3 }] },
+  options: { responsive: true, plugins: { legend: { display: false } } }
+});
+
+new Chart(document.getElementById('chartPayrollTrend'), {
+  type: 'bar',
+  data: { labels: chartData.payroll_trend.labels, datasets: [{ label: 'Net Payroll (INR)', data: chartData.payroll_trend.data, backgroundColor: '#0F2547', borderRadius: 6 }] },
+  options: { responsive: true, plugins: { legend: { display: false } } }
+});
+
+new Chart(document.getElementById('chartCandidateStatus'), {
+  type: 'doughnut',
+  data: { labels: chartData.status_dist.labels, datasets: [{ data: chartData.status_dist.data, backgroundColor: palette }] },
+  options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+});
+
+new Chart(document.getElementById('chartDeptDist'), {
+  type: 'bar',
+  data: { labels: chartData.dept_dist.labels, datasets: [{ label: 'Employees', data: chartData.dept_dist.data, backgroundColor: '#2563EB', borderRadius: 5 }] },
+  options: { indexAxis: 'y', responsive: true, plugins: { legend: { display: false } } }
+});
+
+new Chart(document.getElementById('chartSourceDist'), {
+  type: 'pie',
+  data: { labels: chartData.source_dist.labels, datasets: [{ data: chartData.source_dist.data, backgroundColor: palette }] },
+  options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+});
+
+new Chart(document.getElementById('chartJoiningTrend'), {
+  type: 'line',
+  data: { labels: chartData.joining_trend.labels, datasets: [{ label: 'New Joinings', data: chartData.joining_trend.data, borderColor: '#16A34A', backgroundColor: 'rgba(22,163,74,0.1)', fill: true, tension: 0.3 }] },
+  options: { responsive: true, plugins: { legend: { display: false } } }
+});
+</script>
+{% endblock %}

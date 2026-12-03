@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}{{ payroll.payroll_code }}{% endblock %}
+{% block page_title %}Payroll: {{ payroll.period_label }} ({{ payroll.payroll_code }}){% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <span class="badge bg-dark me-2">{{ payroll.payroll_code }}</span>
+    <span class="badge badge-soft-{{ 'success' if payroll.status in ['Approved', 'Paid'] else ('danger' if payroll.status == 'Rejected' else ('warning' if payroll.status == 'Submitted' else 'secondary')) }} fs-6">{{ payroll.status }}</span>
+    {% if payroll.is_locked %}<span class="badge badge-soft-secondary ms-1"><i class="bi bi-lock-fill me-1"></i>Locked</span>{% endif %}
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{{ url_for('payroll.export_payroll_excel', payroll_id=payroll.id) }}" class="btn btn-sm btn-outline-success"><i class="bi bi-download me-1"></i>Export Excel</a>
+    {% if payroll.status in ['Draft', 'Rejected'] %}
+    <form method="POST" action="{{ url_for('payroll.submit_payroll', payroll_id=payroll.id) }}" data-confirm="Submit {{ payroll.payroll_code }} for Head HR approval?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-send me-1"></i>Submit for Head HR Approval</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="card kpi-card kpi-navy"><div class="card-body"><div class="kpi-label">Employees</div><div class="kpi-value">{{ items|length }}</div></div></div></div>
+  <div class="col-md-3"><div class="card kpi-card"><div class="card-body"><div class="kpi-label">Total Gross</div><div class="kpi-value">INR {{ "{:,.2f}".format(payroll.total_gross or 0) }}</div></div></div></div>
+  <div class="col-md-3"><div class="card kpi-card kpi-warning"><div class="card-body"><div class="kpi-label">Total Deductions</div><div class="kpi-value">INR {{ "{:,.2f}".format(payroll.total_deductions or 0) }}</div></div></div></div>
+  <div class="col-md-3"><div class="card kpi-card kpi-success"><div class="card-body"><div class="kpi-label">Net Payable</div><div class="kpi-value">INR {{ "{:,.2f}".format(payroll.total_net or 0) }}</div></div></div></div>
+</div>
+
+{% if current_user.is_head_hr and payroll.status in ['Submitted', 'Draft', 'Approved'] %}
+<div class="card border-primary mb-4">
+  <div class="card-header bg-primary text-white"><i class="bi bi-shield-check me-2"></i>Head HR Payroll Authorization</div>
+  <div class="card-body">
+    {% if payroll.status in ['Submitted', 'Draft'] %}
+    <form method="POST" action="{{ url_for('payroll.decide_payroll', payroll_id=payroll.id) }}" class="row g-2 align-items-center" data-loading>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-md-6">
+        <input type="text" name="approval_remarks" class="form-control form-control-sm" placeholder="Approval or rejection remarks">
+      </div>
+      <div class="col-md-3">
+        <button type="submit" name="decision" value="Approved" class="btn btn-sm btn-success w-100">Approve &amp; Generate Payslips</button>
+      </div>
+      <div class="col-md-3">
+        <button type="submit" name="decision" value="Rejected" class="btn btn-sm btn-danger w-100">Reject Payroll</button>
+      </div>
+    </form>
+    {% elif payroll.status == 'Approved' %}
+    <form method="POST" action="{{ url_for('payroll.decide_payroll', payroll_id=payroll.id) }}" class="d-flex justify-content-between align-items-center">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <span class="small text-muted">Approved by {{ payroll.approved_by.full_name if payroll.approved_by else 'Head HR' }}. {{ payroll.approval_remarks or '' }}</span>
+      <button type="submit" name="decision" value="Paid" class="btn btn-sm btn-navy">Mark as Paid</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <span>Employee Payroll Breakdown</span>
+    <form class="d-flex gap-2" method="GET">
+      <select name="department_id" class="form-select form-select-sm" style="width:auto">
+        <option value="">All Departments</option>
+        {% for d in departments %}<option value="{{ d.id }}" {% if d.id == selected_dept_id %}selected{% endif %}>{{ d.name }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="btn btn-sm btn-outline-primary">Filter</button>
+    </form>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 small">
+      <thead>
+        <tr>
+          <th>Employee</th>
+          <th>Present / Unpaid</th>
+          <th>OT Hrs</th>
+          <th>Gross Salary</th>
+          <th>PF + ESI + PT</th>
+          <th>Leave Ded.</th>
+          <th>Other Ded.</th>
+          <th>Net Salary</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td>
+            <div class="fw-semibold">{{ item.employee.employee_code }} - {{ item.employee.full_name }}</div>
+            <small class="text-muted">{{ item.employee.department.name if item.employee.department else '' }}</small>
+          </td>
+          <td>{{ item.present_days }} / <span class="text-danger">{{ item.unpaid_leave_days }}</span></td>
+          <td>{{ item.overtime_hours }} (INR {{ "{:,.0f}".format(item.overtime_amount) }})</td>
+          <td>INR {{ "{:,.2f}".format(item.gross_salary) }}</td>
+          <td>INR {{ "{:,.2f}".format(item.pf_deduction + item.esi_deduction + item.professional_tax) }}</td>
+          <td>INR {{ "{:,.2f}".format(item.unpaid_leave_deduction) }}</td>
+          <td>INR {{ "{:,.2f}".format(item.other_deductions) }}</td>
+          <td class="fw-bold text-primary">INR {{ "{:,.2f}".format(item.net_salary) }}</td>
+          <td>
+            {% if not payroll.is_locked %}
+              <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editItem{{ item.id }}">Edit</button>
+            {% else %}
+              <div class="d-flex gap-1">
+                {% if item.payslip %}
+                <a href="{{ url_for('payroll.download_payslip', payslip_id=item.payslip.id) }}" class="btn btn-sm btn-outline-success">PDF</a>
+                {% endif %}
+                {% if current_user.is_head_hr %}
+                <button class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#adjItem{{ item.id }}">Adjust</button>
+                {% endif %}
+              </div>
+            {% endif %}
+
+            {% if not payroll.is_locked %}
+            <div class="modal fade" id="editItem{{ item.id }}" tabindex="-1">
+              <div class="modal-dialog">
+                <div class="modal-content">
+                  <form method="POST" action="{{ url_for('payroll.update_payroll_item', item_id=item.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="modal-header"><h6 class="modal-title">Edit {{ item.employee.full_name }}</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                    <div class="modal-body row g-2">
+                      <div class="col-6"><label class="form-label small">Present Days</label><input type="number" step="0.5" name="present_days" class="form-control form-control-sm" value="{{ item.present_days }}"></div>
+                      <div class="col-6"><label class="form-label small">Paid Leave Days</label><input type="number" step="0.5" name="paid_leave_days" class="form-control form-control-sm" value="{{ item.paid_leave_days }}"></div>
+                      <div class="col-6"><label class="form-label small">Unpaid Leave Days</label><input type="number" step="0.5" name="unpaid_leave_days" class="form-control form-control-sm" value="{{ item.unpaid_leave_days }}"></div>
+                      <div class="col-6"><label class="form-label small">Overtime Hours</label><input type="number" step="0.5" name="overtime_hours" class="form-control form-control-sm" value="{{ item.overtime_hours }}"></div>
+                      <div class="col-12"><label class="form-label small">Other Deductions (INR)</label><input type="number" step="0.01" name="other_deductions" class="form-control form-control-sm" value="{{ item.other_deductions }}"></div>
+                      <div class="col-12"><label class="form-label small">Remarks</label><input type="text" name="remarks" class="form-control form-control-sm" value="{{ item.remarks or '' }}"></div>
+                    </div>
+                    <div class="modal-footer"><button type="submit" class="btn btn-primary btn-sm">Recalculate &amp; Save</button></div>
+                  </form>
+                </div>
+              </div>
+            </div>
+            {% elif current_user.is_head_hr %}
+            <div class="modal fade" id="adjItem{{ item.id }}" tabindex="-1">
+              <div class="modal-dialog">
+                <div class="modal-content">
+                  <form method="POST" action="{{ url_for('payroll.adjust_locked_item', item_id=item.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="modal-header"><h6 class="modal-title">Post-Approval Adjustment: {{ item.employee.full_name }}</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                    <div class="modal-body">
+                      <div class="mb-2">
+                        <label class="form-label small">Adjustment Type</label>
+                        <select name="adjustment_type" class="form-select form-select-sm">
+                          <option value="Addition">Addition (Allowance/Bonus)</option>
+                          <option value="Deduction">Deduction</option>
+                        </select>
+                      </div>
+                      <div class="mb-2"><label class="form-label small">Amount (INR)</label><input type="number" step="0.01" min="1" name="amount" class="form-control form-control-sm" required></div>
+                      <div><label class="form-label small">Audit Reason *</label><textarea name="reason" class="form-control form-control-sm" rows="2" required></textarea></div>
+                    </div>
+                    <div class="modal-footer"><button type="submit" class="btn btn-warning btn-sm">Apply Adjustment</button></div>
+                  </form>
+                </div>
+              </div>
+            </div>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

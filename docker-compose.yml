@@ -1,0 +1,49 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: yula_hrms_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-yula_hrms}
+      POSTGRES_USER: ${POSTGRES_USER:-yula_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_this_postgres_password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    # Note: PostgreSQL port 5432 is NOT exposed publicly to the host network.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-yula_user} -d ${POSTGRES_DB:-yula_hrms}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build: .
+    container_name: yula_hrms_web
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      FLASK_APP: run.py
+      FLASK_CONFIG: production
+      SECRET_KEY: ${SECRET_KEY:-replace-with-strong-production-secret}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-yula_user}:${POSTGRES_PASSWORD:-change_this_postgres_password}@db:5432/${POSTGRES_DB:-yula_hrms}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-False}
+      WTF_CSRF_ENABLED: "True"
+      SEED_DEMO_ON_START: ${SEED_DEMO_ON_START:-false}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - uploads_data:/app/uploads
+      - instance_data:/app/instance
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8000/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 25s
+      retries: 3
+
+volumes:
+  postgres_data:
+  uploads_data:
+  instance_data:

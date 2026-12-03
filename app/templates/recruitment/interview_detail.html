@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}{{ interview.interview_code }}{% endblock %}
+{% block page_title %}Interview Details: {{ interview.interview_code }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-6 d-flex flex-column gap-4">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Interview Schedule</span>
+        <span class="badge badge-soft-primary">{{ interview.status }}</span>
+      </div>
+      <div class="card-body small">
+        <p class="mb-2"><strong>Candidate:</strong> <a href="{{ url_for('recruitment.candidate_detail', candidate_id=interview.candidate_id) }}">{{ interview.candidate.full_name }} ({{ interview.candidate.candidate_code }})</a></p>
+        <p class="mb-2"><strong>Applied Position:</strong> {{ interview.candidate.applied_position }}</p>
+        <p class="mb-2"><strong>Date &amp; Time:</strong> {{ interview.interview_date.strftime('%d %b %Y') }} at {{ interview.interview_time.strftime('%H:%M') }}</p>
+        <p class="mb-2"><strong>Mode:</strong> {{ interview.mode }}</p>
+        <p class="mb-2"><strong>Location / Link:</strong> {{ interview.location or interview.meeting_link or '-' }}</p>
+        <p class="mb-2"><strong>Interviewers:</strong> {{ interview.interviewers }}</p>
+        <p class="mb-0"><strong>Notes:</strong> {{ interview.notes or '-' }}</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Reschedule / Update Status</div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('recruitment.interview_reschedule', interview_id=interview.id) }}" class="row g-2 mb-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="col-5"><input type="date" name="interview_date" class="form-control form-control-sm" value="{{ interview.interview_date.isoformat() }}" required></div>
+          <div class="col-4"><input type="time" name="interview_time" class="form-control form-control-sm" value="{{ interview.interview_time.strftime('%H:%M') }}" required></div>
+          <div class="col-3"><button type="submit" class="btn btn-sm btn-outline-primary w-100">Reschedule</button></div>
+        </form>
+        <div class="d-flex gap-2">
+          <form method="POST" action="{{ url_for('recruitment.interview_cancel', interview_id=interview.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="status" value="Cancelled">
+            <button type="submit" class="btn btn-sm btn-outline-danger">Cancel Interview</button>
+          </form>
+          <form method="POST" action="{{ url_for('recruitment.interview_cancel', interview_id=interview.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="status" value="No Show">
+            <button type="submit" class="btn btn-sm btn-outline-warning">Mark No Show</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Submitted Feedbacks -->
+    <div class="card">
+      <div class="card-header">Recorded Interviewer Feedback ({{ feedbacks|length }})</div>
+      <div class="list-group list-group-flush small">
+        {% for fb in feedbacks %}
+        <div class="list-group-item">
+          <div class="d-flex justify-content-between mb-1">
+            <strong>{{ fb.reviewer.full_name }} ({{ fb.reviewer.role_display }})</strong>
+            <span class="badge badge-soft-success">Overall: {{ fb.overall_rating }}/5</span>
+          </div>
+          <div class="text-muted mb-1">
+            Tech: {{ fb.technical_knowledge }}/5 &bull; Comm: {{ fb.communication_skills }}/5 &bull;
+            Exp: {{ fb.relevant_experience }}/5 &bull; Problem Solving: {{ fb.problem_solving }}/5
+          </div>
+          <div class="mb-1"><strong>Recommendation:</strong> {{ fb.recommendation }}</div>
+          {% if fb.strengths %}<div><strong>Strengths:</strong> {{ fb.strengths }}</div>{% endif %}
+          {% if fb.weaknesses %}<div><strong>Weaknesses:</strong> {{ fb.weaknesses }}</div>{% endif %}
+          <div><strong>Remarks:</strong> {{ fb.remarks }}</div>
+        </div>
+        {% else %}
+        <div class="p-3 text-center text-muted">No feedback submitted yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header">Submit Interview Feedback</div>
+      <div class="card-body">
+        <form method="POST" data-loading>
+          {{ feedback_form.hidden_tag() }}
+          <div class="row g-3">
+            <div class="col-6"><label class="form-label small fw-semibold">Technical Knowledge</label>{{ feedback_form.technical_knowledge(class="form-select form-select-sm") }}</div>
+            <div class="col-6"><label class="form-label small fw-semibold">Communication Skills</label>{{ feedback_form.communication_skills(class="form-select form-select-sm") }}</div>
+            <div class="col-6"><label class="form-label small fw-semibold">Relevant Experience</label>{{ feedback_form.relevant_experience(class="form-select form-select-sm") }}</div>
+            <div class="col-6"><label class="form-label small fw-semibold">Problem Solving</label>{{ feedback_form.problem_solving(class="form-select form-select-sm") }}</div>
+            <div class="col-6"><label class="form-label small fw-semibold">Overall Rating</label>{{ feedback_form.overall_rating(class="form-select form-select-sm") }}</div>
+            <div class="col-6"><label class="form-label small fw-semibold">Recommendation</label>{{ feedback_form.recommendation(class="form-select form-select-sm") }}</div>
+            <div class="col-12"><label class="form-label small fw-semibold">Strengths</label>{{ feedback_form.strengths(class="form-control form-control-sm", rows="2") }}</div>
+            <div class="col-12"><label class="form-label small fw-semibold">Weaknesses</label>{{ feedback_form.weaknesses(class="form-control form-control-sm", rows="2") }}</div>
+            <div class="col-12"><label class="form-label small fw-semibold">Remarks *</label>{{ feedback_form.remarks(class="form-control form-control-sm", rows="3") }}</div>
+          </div>
+          <button type="submit" class="btn btn-primary mt-3 w-100">Submit Feedback</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

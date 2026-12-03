@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Salary Structures{% endblock %}
+{% block page_title %}Employee Salary Structures{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-end mb-3">
+  <a href="{{ url_for('payroll.import_salary_structures') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-file-earmark-excel me-1"></i>Bulk Import Salary Structures</a>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 small">
+      <thead><tr><th>Employee</th><th>Department</th><th>Basic</th><th>HRA</th><th>Allowances</th><th>Monthly Gross</th><th>PF / ESI / PT</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for emp in employees %}
+          {% set ss = active_map.get(emp.id) %}
+          <tr>
+            <td><strong>{{ emp.employee_code }}</strong> {{ emp.full_name }}</td>
+            <td>{{ emp.department.name if emp.department else '-' }}</td>
+            <td>INR {{ "{:,.2f}".format(ss.basic_salary if ss else emp.basic_salary) }}</td>
+            <td>INR {{ "{:,.2f}".format(ss.hra if ss else 0) }}</td>
+            <td>INR {{ "{:,.2f}".format((ss.conveyance_allowance + ss.special_allowance + ss.other_allowances) if ss else 0) }}</td>
+            <td class="fw-bold">INR {{ "{:,.2f}".format(ss.monthly_gross_base if ss else emp.basic_salary) }}</td>
+            <td>
+              {% if ss %}
+                {{ 'PF ' if ss.pf_applicable else '' }}{{ 'ESI ' if ss.esi_applicable else '' }}{{ 'PT' if ss.pt_applicable else '' }}
+                {% if not ss.pf_applicable and not ss.esi_applicable and not ss.pt_applicable %}-{% endif %}
+              {% else %}-{% endif %}
+            </td>
+            <td><a href="{{ url_for('payroll.salary_structure_manage', employee_id=emp.id) }}" class="btn btn-sm btn-outline-primary">Configure</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

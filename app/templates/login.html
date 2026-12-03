@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In - YULA HRMS</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/main.css') }}" rel="stylesheet">
+</head>
+<body class="login-page">
+  <div class="card login-card">
+    <div class="card-body p-4 p-sm-5">
+      <div class="text-center mb-4">
+        <img src="{{ url_for('static', filename='images/yula-logo.svg') }}" alt="YULA Logo" width="56" height="56" class="mb-3">
+        <h4 class="fw-bold text-dark mb-1">YULA CONSTRUCTIONS</h4>
+        <p class="text-muted small mb-0">Human Resource &amp; Payroll Management System</p>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category if category != 'message' else 'info' }} py-2 small" role="alert">
+              {{ message }}
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" novalidate data-loading>
+        {{ form.hidden_tag() }}
+        <div class="mb-3">
+          <label class="form-label fw-semibold" for="username">{{ form.username.label.text }}</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-person"></i></span>
+            {{ form.username(class="form-control", placeholder="Enter username or email", autofocus=True) }}
+          </div>
+          {% for err in form.username.errors %}
+            <div class="text-danger small mt-1">{{ err }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold" for="password">{{ form.password.label.text }}</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-lock"></i></span>
+            {{ form.password(class="form-control", placeholder="Enter password") }}
+          </div>
+          {% for err in form.password.errors %}
+            <div class="text-danger small mt-1">{{ err }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <div class="form-check">
+            {{ form.remember_me(class="form-check-input") }}
+            <label class="form-check-label small" for="remember_me">Remember me</label>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-navy w-100 py-2 fw-semibold">
+          <i class="bi bi-box-arrow-in-right me-1"></i> Sign In to YULA HRMS
+        </button>
+      </form>
+
+      <div class="text-center mt-4 pt-3 border-top">
+        <small class="text-muted">Authorized YULA CONSTRUCTIONS personnel only.</small>
+      </div>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

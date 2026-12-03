@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+ENV/
+env/
+
+# Environment & Secrets
+.env
+.env.local
+.env.production
+
+# Database & Instance
+instance/
+*.db
+*.sqlite
+*.sqlite3
+
+# Uploads & Generated Files
+uploads/resumes/*
+!uploads/resumes/.gitkeep
+uploads/documents/*
+!uploads/documents/.gitkeep
+uploads/payslips/*
+!uploads/payslips/.gitkeep
+uploads/logos/*
+!uploads/logos/.gitkeep
+
+# Testing & Coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log

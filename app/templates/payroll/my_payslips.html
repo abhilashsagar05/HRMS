@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}My Payslips &amp; Salary{% endblock %}
+{% block page_title %}My Payslips &amp; Salary History{% endblock %}
+
+{% block content %}
+{% if active_structure %}
+<div class="card mb-4">
+  <div class="card-header">Current Approved Salary Structure (Effective {{ active_structure.effective_from.strftime('%d %b %Y') }})</div>
+  <div class="card-body row g-3 small">
+    <div class="col-sm-3"><strong>Basic:</strong> INR {{ "{:,.2f}".format(active_structure.basic_salary) }}</div>
+    <div class="col-sm-3"><strong>HRA:</strong> INR {{ "{:,.2f}".format(active_structure.hra) }}</div>
+    <div class="col-sm-3"><strong>Conveyance:</strong> INR {{ "{:,.2f}".format(active_structure.conveyance_allowance) }}</div>
+    <div class="col-sm-3"><strong>Special + Other:</strong> INR {{ "{:,.2f}".format(active_structure.special_allowance + active_structure.other_allowances) }}</div>
+    <div class="col-12 border-top pt-2"><strong class="text-primary">Monthly Gross Base: INR {{ "{:,.2f}".format(active_structure.monthly_gross_base) }}</strong></div>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header">My Monthly Payslips</div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 small">
+      <thead><tr><th>Payslip No</th><th>Pay Period</th><th>Gross</th><th>Deductions</th><th>Net Pay</th><th>Generated</th><th>PDF</th></tr></thead>
+      <tbody>
+        {% for s in payslips %}
+        <tr>
+          <td class="fw-semibold">{{ s.payslip_number }}</td>
+          <td>{{ s.period_label }}</td>
+          <td>INR {{ "{:,.2f}".format(s.payroll_item.gross_salary) }}</td>
+          <td>INR {{ "{:,.2f}".format(s.payroll_item.total_deductions) }}</td>
+          <td class="fw-bold text-success">INR {{ "{:,.2f}".format(s.payroll_item.net_salary) }}</td>
+          <td>{{ s.generated_at.strftime('%d %b %Y') }}</td>
+          <td><a href="{{ url_for('payroll.download_payslip', payslip_id=s.id) }}" class="btn btn-sm btn-primary"><i class="bi bi-download me-1"></i>Download PDF</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center py-4 text-muted">No payslips available yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

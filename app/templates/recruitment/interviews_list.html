@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Interviews{% endblock %}
+{% block page_title %}Interview Management{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-end mb-3">
+  <a href="{{ url_for('recruitment.interview_schedule') }}" class="btn btn-primary btn-sm"><i class="bi bi-calendar-plus me-1"></i>Schedule Interview</a>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header">Upcoming Interviews ({{ upcoming|length }})</div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 small">
+      <thead><tr><th>Code</th><th>Candidate</th><th>Position</th><th>Date &amp; Time</th><th>Mode / Location</th><th>Interviewers</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for iv in upcoming %}
+        <tr>
+          <td class="fw-semibold">{{ iv.interview_code }}</td>
+          <td><a href="{{ url_for('recruitment.candidate_detail', candidate_id=iv.candidate_id) }}">{{ iv.candidate.full_name }}</a></td>
+          <td>{{ iv.candidate.applied_position }}</td>
+          <td>{{ iv.interview_date.strftime('%d %b %Y') }} &bull; {{ iv.interview_time.strftime('%H:%M') }}</td>
+          <td>{{ iv.mode }} {{ '(' + (iv.location or iv.meeting_link or '') + ')' if (iv.location or iv.meeting_link) else '' }}</td>
+          <td>{{ iv.interviewers }}</td>
+          <td><span class="badge badge-soft-info">{{ iv.status }}</span></td>
+          <td><a href="{{ url_for('recruitment.interview_detail', interview_id=iv.id) }}" class="btn btn-sm btn-primary">Manage &amp; Feedback</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center py-4 text-muted">No upcoming interviews scheduled.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">Completed / Past Interviews</div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 small">
+      <thead><tr><th>Code</th><th>Candidate</th><th>Date</th><th>Mode</th><th>Status</th><th>Avg Rating</th><th>Outcome</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for iv in past %}
+        <tr>
+          <td>{{ iv.interview_code }}</td>
+          <td><a href="{{ url_for('recruitment.candidate_detail', candidate_id=iv.candidate_id) }}">{{ iv.candidate.full_name }}</a></td>
+          <td>{{ iv.interview_date.strftime('%d %b %Y') }}</td>
+          <td>{{ iv.mode }}</td>
+          <td><span class="badge badge-soft-secondary">{{ iv.status }}</span></td>
+          <td>{{ iv.average_rating ~ ' / 5' if iv.average_rating else '-' }}</td>
+          <td>{{ iv.outcome or '-' }}</td>
+          <td><a href="{{ url_for('recruitment.interview_detail', interview_id=iv.id) }}" class="btn btn-sm btn-outline-primary">View</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center py-3 text-muted">No past interviews recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

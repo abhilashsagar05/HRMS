@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Configure Salary - {{ employee.full_name }}{% endblock %}
+{% block page_title %}Salary Structure: {{ employee.employee_code }} - {{ employee.full_name }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header">New / Revised Salary Structure</div>
+      <div class="card-body">
+        <form method="POST" data-loading>
+          {{ form.hidden_tag() }}
+          <div class="row g-3">
+            <div class="col-md-6"><label class="form-label small fw-semibold">Effective From *</label>{{ form.effective_from(class="form-control form-control-sm") }}</div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Basic Salary (INR) *</label>{{ form.basic_salary(class="form-control form-control-sm") }}</div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">HRA (INR)</label>{{ form.hra(class="form-control form-control-sm") }}</div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Conveyance Allowance</label>{{ form.conveyance_allowance(class="form-control form-control-sm") }}</div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Special Allowance</label>{{ form.special_allowance(class="form-control form-control-sm") }}</div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Other Allowances</label>{{ form.other_allowances(class="form-control form-control-sm") }}</div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Overtime Rate (INR/hr)</label>{{ form.overtime_hourly_rate(class="form-control form-control-sm") }}</div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Default Other Deductions</label>{{ form.other_deductions_default(class="form-control form-control-sm") }}</div>
+
+            <div class="col-12 border-top pt-2">
+              <div class="row g-2 align-items-center">
+                <div class="col-6 form-check ms-2">{{ form.pf_applicable(class="form-check-input") }} <label class="form-check-label small" for="pf_applicable">PF Applicable</label></div>
+                <div class="col-5">{{ form.pf_rate(class="form-control form-control-sm") }}</div>
+                <div class="col-6 form-check ms-2">{{ form.esi_applicable(class="form-check-input") }} <label class="form-check-label small" for="esi_applicable">ESI Applicable</label></div>
+                <div class="col-5">{{ form.esi_rate(class="form-control form-control-sm") }}</div>
+                <div class="col-6 form-check ms-2">{{ form.pt_applicable(class="form-check-input") }} <label class="form-check-label small" for="pt_applicable">PT Applicable</label></div>
+                <div class="col-5">{{ form.pt_amount(class="form-control form-control-sm") }}</div>
+              </div>
+            </div>
+            <div class="col-12"><label class="form-label small fw-semibold">Revision Notes</label>{{ form.notes(class="form-control form-control-sm") }}</div>
+          </div>
+          <div class="mt-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm">Save Structure</button>
+            <a href="{{ url_for('employees.employee_detail', employee_id=employee.id) }}" class="btn btn-outline-secondary btn-sm">Back to Employee</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header">Historical Salary Structures</div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0 small">
+          <thead><tr><th>Effective</th><th>Basic</th><th>Gross Base</th><th>Deductions Config</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for h in history %}
+            <tr>
+              <td>{{ h.effective_from.strftime('%d %b %Y') }}</td>
+              <td>INR {{ "{:,.2f}".format(h.basic_salary) }}</td>
+              <td class="fw-bold">INR {{ "{:,.2f}".format(h.monthly_gross_base) }}</td>
+              <td>{{ 'PF ' if h.pf_applicable else '' }}{{ 'ESI ' if h.esi_applicable else '' }}{{ 'PT' if h.pt_applicable else '' }}</td>
+              <td><span class="badge badge-soft-{{ 'success' if h.is_active else 'secondary' }}">{{ 'Active' if h.is_active else 'Archived' }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

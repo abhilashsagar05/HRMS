@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Candidates{% endblock %}
+{% block page_title %}Recruitment &amp; Candidate Tracking{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{{ url_for('recruitment.candidate_create') }}" class="btn btn-primary btn-sm"><i class="bi bi-person-plus me-1"></i>Register Candidate</a>
+    <a href="{{ url_for('recruitment.pipeline') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-kanban me-1"></i>Pipeline Kanban</a>
+    <a href="{{ url_for('recruitment.import_candidates') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-file-earmark-excel me-1"></i>Import Excel</a>
+    <a href="{{ url_for('recruitment.export_candidates') }}" class="btn btn-outline-success btn-sm"><i class="bi bi-download me-1"></i>Export Excel</a>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-body py-2">
+    <form class="row g-2 align-items-center" method="GET">
+      <div class="col-md-3">
+        <input type="text" name="q" class="form-control form-control-sm" placeholder="Search name, ID, email, phone..." value="{{ q }}">
+      </div>
+      <div class="col-md-3">
+        <select name="status" class="form-select form-select-sm">
+          <option value="">All Statuses</option>
+          {% for st in statuses %}
+            <option value="{{ st }}" {% if st == status_filter %}selected{% endif %}>{{ st }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select name="source" class="form-select form-select-sm">
+          <option value="">All Sources</option>
+          {% for src in sources %}
+            <option value="{{ src }}" {% if src == source_filter %}selected{% endif %}>{{ src }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select name="job_id" class="form-select form-select-sm">
+          <option value="">All Vacancies</option>
+          {% for j in jobs %}
+            <option value="{{ j.id }}" {% if j.id == selected_job_id %}selected{% endif %}>{{ j.title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-1">
+        <button type="submit" class="btn btn-sm btn-primary flex-grow-1">Filter</button>
+        <a href="{{ url_for('recruitment.candidate_list') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 small">
+      <thead>
+        <tr>
+          <th>Candidate ID</th>
+          <th>Name &amp; Contact</th>
+          <th>Applied Position</th>
+          <th>Exp</th>
+          <th>Expected Salary</th>
+          <th>Source</th>
+          <th>Applied Date</th>
+          <th>Status</th>
+          <th>Assigned HR</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in pagination.items %}
+        <tr>
+          <td class="fw-semibold"><a href="{{ url_for('recruitment.candidate_detail', candidate_id=c.id) }}">{{ c.candidate_code }}</a></td>
+          <td>
+            <div class="fw-semibold">{{ c.full_name }}</div>
+            <small class="text-muted">{{ c.mobile }} &bull; {{ c.email }}</small>
+          </td>
+          <td>{{ c.applied_position }}</td>
+          <td>{{ c.total_experience }} yrs</td>
+          <td>{{ "INR {:,.0f}".format(c.expected_salary) if c.expected_salary else "-" }}</td>
+          <td><span class="badge badge-soft-secondary">{{ c.recruitment_source }}</span></td>
+          <td>{{ c.registration_date.strftime('%d %b %Y') }}</td>
+          <td>
+            {% set badge_cls = 'success' if c.status == 'Selected' else ('danger' if c.status in ['Rejected', 'Not Interested'] else ('warning' if c.status in ['Awaiting Head HR Approval', 'On Hold'] else 'primary')) %}
+            <span class="badge badge-soft-{{ badge_cls }}">{{ c.status }}</span>
+          </td>
+          <td>{{ c.assigned_hr.full_name if c.assigned_hr else '-' }}</td>
+          <td>
+            <div class="btn-group btn-group-sm">
+              <a href="{{ url_for('recruitment.candidate_detail', candidate_id=c.id) }}" class="btn btn-outline-primary" title="View"><i class="bi bi-eye"></i></a>
+              <a href="{{ url_for('recruitment.candidate_edit', candidate_id=c.id) }}" class="btn btn-outline-secondary" title="Edit"><i class="bi bi-pencil"></i></a>
+              <a href="{{ url_for('recruitment.interview_schedule', candidate_id=c.id) }}" class="btn btn-outline-info" title="Schedule Interview"><i class="bi bi-calendar-plus"></i></a>
+              {% if c.primary_resume %}
+              <a href="{{ url_for('recruitment.download_resume', resume_id=c.primary_resume.id) }}" class="btn btn-outline-success" title="Download Resume"><i class="bi bi-file-earmark-pdf"></i></a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="10" class="text-center py-4 text-muted">No candidates match your criteria.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if pagination.pages > 1 %}
+  <div class="card-footer">
+    <nav>
+      <ul class="pagination pagination-sm mb-0 justify-content-end">
+        {% for p in pagination.iter_pages() %}
+          {% if p %}
+          <li class="page-item {% if p == pagination.page %}active{% endif %}">
+            <a class="page-link" href="{{ url_for('recruitment.candidate_list', page=p, q=q, status=status_filter, source=source_filter, job_id=selected_job_id) }}">{{ p }}</a>
+          </li>
+          {% endif %}
+        {% endfor %}
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

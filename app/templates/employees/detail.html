@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}{{ employee.employee_code }} - {{ employee.full_name }}{% endblock %}
+{% block page_title %}{{ 'My Employee Profile' if is_self_view else 'Employee Profile: ' + employee.full_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <span class="badge bg-dark me-2">{{ employee.employee_code }}</span>
+    <span class="badge badge-soft-{{ 'success' if employee.employment_status == 'Active' else 'danger' }} fs-6">{{ employee.employment_status }}</span>
+  </div>
+  {% if not is_self_view %}
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{{ url_for('employees.employee_edit', employee_id=employee.id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil me-1"></i>Edit Profile</a>
+    <a href="{{ url_for('payroll.salary_structure_manage', employee_id=employee.id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-cash-coin me-1"></i>Salary Structure</a>
+    {% if employee.employment_status == 'Active' %}
+    <button class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deactivateModal">Deactivate</button>
+    {% elif current_user.is_head_hr %}
+    <form method="POST" action="{{ url_for('employees.employee_reactivate', employee_id=employee.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-sm btn-success">Reactivate</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7 d-flex flex-column gap-4">
+    <div class="card">
+      <div class="card-header">Personal &amp; Employment Profile</div>
+      <div class="card-body small row g-3">
+        <div class="col-sm-6"><strong>Full Name:</strong> {{ employee.full_name }}</div>
+        <div class="col-sm-6"><strong>Employee ID:</strong> {{ employee.employee_code }}</div>
+        <div class="col-sm-6"><strong>Department:</strong> {{ employee.department.name if employee.department else '-' }}</div>
+        <div class="col-sm-6"><strong>Designation:</strong> {{ employee.designation }}</div>
+        <div class="col-sm-6"><strong>Date of Joining:</strong> {{ employee.date_of_joining.strftime('%d %b %Y') }}</div>
+        <div class="col-sm-6"><strong>Employment Type:</strong> {{ employee.employment_type }}</div>
+        <div class="col-sm-6"><strong>Email:</strong> {{ employee.email }}</div>
+        <div class="col-sm-6"><strong>Phone:</strong> {{ employee.phone }}</div>
+        <div class="col-sm-6"><strong>Date of Birth:</strong> {{ employee.date_of_birth.strftime('%d %b %Y') if employee.date_of_birth else '-' }}</div>
+        <div class="col-sm-6"><strong>Reporting Manager:</strong> {{ employee.reporting_manager.full_name if employee.reporting_manager else '-' }}</div>
+        <div class="col-sm-6"><strong>Emergency Contact:</strong> {{ employee.emergency_contact_name or '-' }} ({{ employee.emergency_contact_phone or '-' }})</div>
+        <div class="col-sm-6"><strong>Portal Login:</strong> {{ employee.user.username if employee.user else 'Not linked' }}</div>
+        <div class="col-12"><strong>Address:</strong> {{ employee.address or '-' }}</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Banking &amp; Statutory Details</div>
+      <div class="card-body small row g-3">
+        <div class="col-sm-6"><strong>Bank Name:</strong> {{ employee.bank_name or '-' }}</div>
+        <div class="col-sm-6"><strong>Bank Account:</strong> {{ employee.masked_bank_account }}</div>
+        <div class="col-sm-6"><strong>IFSC Code:</strong> {{ employee.ifsc_code or '-' }}</div>
+        <div class="col-sm-6"><strong>PAN:</strong> {{ employee.masked_pan }}</div>
+        <div class="col-sm-6"><strong>UAN:</strong> {{ employee.uan_number or 'N/A' }}</div>
+        <div class="col-sm-6"><strong>ESI:</strong> {{ employee.esi_number or 'N/A' }}</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Salary Structure History</div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0 small">
+          <thead><tr><th>Effective From</th><th>Basic</th><th>HRA</th><th>Allowances</th><th>Monthly Gross</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for ss in salary_structures %}
+            <tr>
+              <td>{{ ss.effective_from.strftime('%d %b %Y') }}</td>
+              <td>INR {{ "{:,.2f}".format(ss.basic_salary) }}</td>
+              <td>INR {{ "{:,.2f}".format(ss.hra) }}</td>
+              <td>INR {{ "{:,.2f}".format(ss.conveyance_allowance + ss.special_allowance + ss.other_allowances) }}</td>
+              <td class="fw-bold">INR {{ "{:,.2f}".format(ss.monthly_gross_base) }}</td>
+              <td><span class="badge badge-soft-{{ 'success' if ss.is_active else 'secondary' }}">{{ 'Active' if ss.is_active else 'Historical' }}</span></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center py-3 text-muted">No salary structures configured.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5 d-flex flex-column gap-4">
+    <!-- Documents -->
+    <div class="card">
+      <div class="card-header">Employee Documents ({{ documents|length }})</div>
+      <div class="card-body">
+        {% if not is_self_view %}
+        <form method="POST" action="{{ url_for('employees.upload_document', employee_id=employee.id) }}" enctype="multipart/form-data" class="row g-2 mb-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="col-5">
+            <select name="document_type" class="form-select form-select-sm">
+              <option value="ID Proof">ID Proof</option>
+              <option value="Offer Letter">Offer Letter</option>
+              <option value="Qualification">Qualification</option>
+              <option value="Experience">Experience</option>
+              <option value="Bank Proof">Bank Proof</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="col-7"><input type="text" name="title" class="form-control form-control-sm" placeholder="Document title" required></div>
+          <div class="col-8"><input type="file" name="document_file" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg" required></div>
+          <div class="col-4"><button type="submit" class="btn btn-sm btn-primary w-100">Upload</button></div>
+        </form>
+        {% endif %}
+        <div class="list-group list-group-flush small">
+          {% for doc in documents %}
+          <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+            <div>
+              <strong>{{ doc.title }}</strong> <span class="badge badge-soft-secondary">{{ doc.document_type }}</span>
+              <div class="text-muted">{{ doc.original_filename }}</div>
+            </div>
+            <a href="{{ url_for('employees.download_document', doc_id=doc.id) }}" class="btn btn-sm btn-outline-primary">Download</a>
+          </div>
+          {% else %}
+          <div class="text-muted text-center py-2">No documents uploaded.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Employment History -->
+    <div class="card">
+      <div class="card-header">Employment History</div>
+      <div class="list-group list-group-flush small">
+        {% for h in history %}
+        <div class="list-group-item">
+          <div class="d-flex justify-content-between">
+            <strong>{{ h.event_type }}</strong>
+            <span class="text-muted">{{ h.effective_date.strftime('%d %b %Y') }}</span>
+          </div>
+          <div class="text-muted">{{ h.description }}</div>
+        </div>
+        {% else %}
+        <div class="p-3 text-center text-muted">No history events recorded.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if not is_self_view and employee.employment_status == 'Active' %}
+<div class="modal fade" id="deactivateModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('employees.employee_deactivate', employee_id=employee.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-header"><h6 class="modal-title">Deactivate Employee</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">New Status</label>
+            <select name="status" class="form-select form-select-sm">
+              <option value="Inactive">Inactive</option>
+              <option value="Resigned">Resigned</option>
+              <option value="Terminated">Terminated</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label small fw-semibold">Reason *</label>
+            <textarea name="reason" class="form-control form-control-sm" rows="2" required></textarea>
+          </div>
+        </div>
+        <div class="modal-footer"><button type="submit" class="btn btn-danger btn-sm">Confirm Deactivation</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

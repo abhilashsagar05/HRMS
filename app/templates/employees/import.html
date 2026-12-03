@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Import Employees{% endblock %}
+{% block page_title %}Bulk Import Employees from Excel{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header">Upload Employee Excel Sheet</div>
+      <div class="card-body">
+        <p class="small text-muted">Download the Excel template, verify department codes (CON, ENG, FIN, HR, ADM, MGT), and upload.</p>
+        <a href="{{ url_for('employees.employee_template') }}" class="btn btn-outline-success btn-sm mb-3"><i class="bi bi-file-earmark-excel me-1"></i>Download Template</a>
+        <form method="POST" enctype="multipart/form-data" data-loading>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3"><input type="file" name="excel_file" class="form-control" accept=".xlsx,.xls" required></div>
+          <button type="submit" class="btn btn-primary">Validate &amp; Import</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% if summary %}
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header">Import Summary</div>
+      <div class="card-body">
+        <ul class="list-group list-group-flush mb-3">
+          <li class="list-group-item d-flex justify-content-between"><span>Total Rows</span><strong>{{ summary.total }}</strong></li>
+          <li class="list-group-item d-flex justify-content-between text-success"><span>Imported</span><strong>{{ summary.imported }}</strong></li>
+          <li class="list-group-item d-flex justify-content-between text-warning"><span>Duplicates</span><strong>{{ summary.duplicates }}</strong></li>
+          <li class="list-group-item d-flex justify-content-between text-danger"><span>Failed</span><strong>{{ summary.failed }}</strong></li>
+        </ul>
+        {% if summary.errors %}
+        <ul class="small text-danger mb-0">{% for e in summary.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

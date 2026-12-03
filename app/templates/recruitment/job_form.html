@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">{{ title }}</div>
+  <div class="card-body">
+    <form method="POST" data-loading>
+      {{ form.hidden_tag() }}
+      <div class="row g-3">
+        <div class="col-md-5">
+          <label class="form-label fw-semibold">Job Title *</label>
+          {{ form.title(class="form-control", placeholder="e.g. Site Engineer") }}
+          {% for e in form.title.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Department *</label>
+          {{ form.department_id(class="form-select") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Vacancies *</label>
+          {{ form.vacancies(class="form-control") }}
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Required Qualification</label>
+          {{ form.required_qualification(class="form-control") }}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Required Experience</label>
+          {{ form.required_experience(class="form-control", placeholder="e.g. 2-5 Years") }}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Employment Type</label>
+          {{ form.employment_type(class="form-select") }}
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Min Salary (INR/mo)</label>
+          {{ form.salary_min(class="form-control") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Max Salary (INR/mo)</label>
+          {{ form.salary_max(class="form-control") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Job Location</label>
+          {{ form.location(class="form-control", placeholder="e.g. Pune Site") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Opening Date *</label>
+          {{ form.opening_date(class="form-control") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Closing Date</label>
+          {{ form.closing_date(class="form-control") }}
+        </div>
+        <div class="col-md-9">
+          <label class="form-label fw-semibold">Required Skills</label>
+          {{ form.required_skills(class="form-control", rows="2") }}
+        </div>
+        <div class="col-12">
+          <label class="form-label fw-semibold">Job Description</label>
+          {{ form.description(class="form-control", rows="3") }}
+        </div>
+      </div>
+      <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Save Job Opening</button>
+        <a href="{{ url_for('recruitment.job_list') }}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

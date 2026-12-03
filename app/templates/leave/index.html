@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Leave Management{% endblock %}
+{% block page_title %}Leave Management{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  {% if my_employee %}
+  <div class="col-lg-4">
+    <div class="card mb-4">
+      <div class="card-header">My Leave Balances ({{ today.year }})</div>
+      <div class="list-group list-group-flush small">
+        {% for lb in my_balances %}
+        <div class="list-group-item d-flex justify-content-between align-items-center">
+          <div>
+            <strong>{{ lb.leave_type.name }}</strong> ({{ lb.leave_type.code }})
+            <div class="text-muted">Allocated: {{ lb.allocated }} &bull; Used: {{ lb.used }}</div>
+          </div>
+          <span class="badge badge-soft-primary fs-6">{{ lb.remaining|round(1) }}</span>
+        </div>
+        {% else %}
+        <div class="p-3 text-muted text-center">No leave balances allocated.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Submit Leave Request</div>
+      <div class="card-body">
+        <form method="POST" data-loading>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="submit_leave">
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Leave Type *</label>
+            <select name="leave_type_id" class="form-select form-select-sm" required>
+              {% for lt in leave_types %}
+                <option value="{{ lt.id }}">{{ lt.name }} ({{ 'Paid' if lt.is_paid else 'Unpaid' }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Start Date *</label>
+              <input type="date" name="start_date" class="form-control form-control-sm" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">End Date *</label>
+              <input type="date" name="end_date" class="form-control form-control-sm" required>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Reason *</label>
+            <textarea name="reason" class="form-control form-control-sm" rows="2" required></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm w-100">Submit Leave Request</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="{{ 'col-lg-8' if my_employee else 'col-12' }} d-flex flex-column gap-4">
+    {% if my_employee %}
+    <div class="card">
+      <div class="card-header">My Leave Requests</div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 small">
+          <thead><tr><th>Type</th><th>Dates</th><th>Days</th><th>Reason</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for lr in my_requests %}
+            <tr>
+              <td>{{ lr.leave_type.name }} {% if lr.is_unpaid %}<span class="badge badge-soft-danger">Unpaid</span>{% endif %}</td>
+              <td>{{ lr.start_date.strftime('%d %b') }} - {{ lr.end_date.strftime('%d %b %Y') }}</td>
+              <td>{{ lr.total_days }}</td>
+              <td>{{ lr.reason }}</td>
+              <td><span class="badge badge-soft-{{ 'success' if lr.status == 'Approved' else ('danger' if lr.status == 'Rejected' else 'warning') }}">{{ lr.status }}</span></td>
+              <td>
+                {% if lr.status == 'Pending' %}
+                <form method="POST" action="{{ url_for('leave.cancel_leave', req_id=lr.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-outline-secondary">Cancel</button>
+                </form>
+                {% else %}{{ lr.review_remarks or '-' }}{% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center py-3 text-muted">No leave requests submitted.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if current_user.is_hr %}
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>HR Leave Approval Queue</span>
+        <div class="btn-group btn-group-sm">
+          <a href="{{ url_for('leave.index') }}" class="btn btn-outline-primary">All</a>
+          <a href="{{ url_for('leave.index', status='Pending') }}" class="btn btn-outline-warning">Pending</a>
+          <a href="{{ url_for('leave.index', status='Approved') }}" class="btn btn-outline-success">Approved</a>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 small">
+          <thead><tr><th>Employee</th><th>Leave Type</th><th>Dates</th><th>Days</th><th>Reason</th><th>Status</th><th>HR Action</th></tr></thead>
+          <tbody>
+            {% for lr in all_requests %}
+            <tr>
+              <td><strong>{{ lr.employee.employee_code }}</strong> {{ lr.employee.full_name }}</td>
+              <td>{{ lr.leave_type.name }} {% if lr.is_unpaid %}<span class="badge badge-soft-danger">Unpaid</span>{% endif %}</td>
+              <td>{{ lr.start_date.strftime('%d %b') }} - {{ lr.end_date.strftime('%d %b %Y') }}</td>
+              <td>{{ lr.total_days }}</td>
+              <td>{{ lr.reason }}</td>
+              <td><span class="badge badge-soft-{{ 'success' if lr.status == 'Approved' else ('danger' if lr.status == 'Rejected' else 'warning') }}">{{ lr.status }}</span></td>
+              <td>
+                {% if lr.status == 'Pending' %}
+                <form method="POST" action="{{ url_for('leave.decide_leave', req_id=lr.id) }}" class="d-flex gap-1">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="text" name="review_remarks" class="form-control form-control-sm" placeholder="Remarks" style="width:110px">
+                  <button type="submit" name="decision" value="Approved" class="btn btn-sm btn-success">Approve</button>
+                  <button type="submit" name="decision" value="Rejected" class="btn btn-sm btn-danger">Reject</button>
+                </form>
+                {% else %}
+                  <span class="text-muted">{{ lr.review_remarks or '-' }}</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="text-center py-4 text-muted">No leave requests found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Update Employee Leave Balance</div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('leave.update_balance') }}" class="row g-2 align-items-end">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Employee</label>
+            <select name="employee_id" class="form-select form-select-sm">
+              {% for e in employees %}<option value="{{ e.id }}">{{ e.employee_code }} - {{ e.full_name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">Leave Type</label>
+            <select name="leave_type_id" class="form-select form-select-sm">
+              {% for lt in leave_types %}<option value="{{ lt.id }}">{{ lt.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small fw-semibold">Year</label>
+            <input type="number" name="year" class="form-control form-control-sm" value="{{ today.year }}">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small fw-semibold">Allocated Days</label>
+            <input type="number" step="0.5" name="allocated" class="form-control form-control-sm" value="12">
+          </div>
+          <div class="col-md-1"><button type="submit" class="btn btn-sm btn-primary w-100">Save</button></div>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Job Openings{% endblock %}
+{% block page_title %}Job Openings &amp; Vacancies{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div class="btn-group btn-group-sm">
+    <a href="{{ url_for('recruitment.job_list') }}" class="btn btn-{{ 'primary' if not status_filter else 'outline-primary' }}">All</a>
+    <a href="{{ url_for('recruitment.job_list', status='Open') }}" class="btn btn-{{ 'primary' if status_filter == 'Open' else 'outline-primary' }}">Open</a>
+    <a href="{{ url_for('recruitment.job_list', status='On Hold') }}" class="btn btn-{{ 'primary' if status_filter == 'On Hold' else 'outline-primary' }}">On Hold</a>
+    <a href="{{ url_for('recruitment.job_list', status='Closed') }}" class="btn btn-{{ 'primary' if status_filter == 'Closed' else 'outline-primary' }}">Closed</a>
+  </div>
+  {% if can_manage_jobs %}
+  <a href="{{ url_for('recruitment.job_create') }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>Create Job Opening</a>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 small">
+      <thead>
+        <tr>
+          <th>Job ID</th>
+          <th>Job Title</th>
+          <th>Department</th>
+          <th>Vacancies</th>
+          <th>Applicants</th>
+          <th>Salary Range</th>
+          <th>Location</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for j in jobs %}
+        <tr>
+          <td class="fw-semibold"><a href="{{ url_for('recruitment.job_detail', job_id=j.id) }}">{{ j.job_code }}</a></td>
+          <td class="fw-semibold">{{ j.title }}</td>
+          <td>{{ j.department.name if j.department else '-' }}</td>
+          <td>{{ j.vacancies }}</td>
+          <td>{{ j.candidates.count() }}</td>
+          <td>{{ j.salary_range_display }}</td>
+          <td>{{ j.location or '-' }}</td>
+          <td>
+            <span class="badge badge-soft-{{ 'success' if j.status == 'Open' else ('warning' if j.status == 'On Hold' else 'secondary') }}">{{ j.status }}</span>
+          </td>
+          <td>
+            <a href="{{ url_for('recruitment.job_detail', job_id=j.id) }}" class="btn btn-sm btn-outline-primary">Details</a>
+            {% if can_manage_jobs %}
+            <a href="{{ url_for('recruitment.job_edit', job_id=j.id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="9" class="text-center py-4 text-muted">No job openings found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

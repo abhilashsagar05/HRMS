@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{{ job.job_code }} - {{ job.title }}{% endblock %}
+{% block page_title %}Vacancy Details: {{ job.title }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <span class="badge bg-dark me-2">{{ job.job_code }}</span>
+    <span class="badge badge-soft-{{ 'success' if job.status == 'Open' else 'secondary' }} fs-6">{{ job.status }}</span>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('recruitment.candidate_create', job_id=job.id) }}" class="btn btn-sm btn-primary">+ Add Candidate</a>
+    {% if can_manage_jobs %}
+      <a href="{{ url_for('recruitment.job_edit', job_id=job.id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
+      <form method="POST" action="{{ url_for('recruitment.job_change_status', job_id=job.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if job.status == 'Open' %}
+          <input type="hidden" name="status" value="Closed">
+          <button type="submit" class="btn btn-sm btn-outline-danger">Close Vacancy</button>
+        {% else %}
+          <input type="hidden" name="status" value="Open">
+          <button type="submit" class="btn btn-sm btn-outline-success">Reopen Vacancy</button>
+        {% endif %}
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="card kpi-card"><div class="card-body"><div class="kpi-label">Vacancies</div><div class="kpi-value">{{ job.vacancies }}</div></div></div></div>
+  <div class="col-md-3"><div class="card kpi-card kpi-navy"><div class="card-body"><div class="kpi-label">Total Applicants</div><div class="kpi-value">{{ applicants|length }}</div></div></div></div>
+  <div class="col-md-3"><div class="card kpi-card kpi-warning"><div class="card-body"><div class="kpi-label">Shortlisted</div><div class="kpi-value">{{ shortlisted|length }}</div></div></div></div>
+  <div class="col-md-3"><div class="card kpi-card kpi-success"><div class="card-body"><div class="kpi-label">Selected</div><div class="kpi-value">{{ selected|length }}</div></div></div></div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header">Job Specification</div>
+  <div class="card-body small row g-3">
+    <div class="col-md-4"><strong>Department:</strong> {{ job.department.name if job.department else '-' }}</div>
+    <div class="col-md-4"><strong>Qualification:</strong> {{ job.required_qualification or '-' }}</div>
+    <div class="col-md-4"><strong>Experience:</strong> {{ job.required_experience or '-' }}</div>
+    <div class="col-md-4"><strong>Salary Range:</strong> {{ job.salary_range_display }}</div>
+    <div class="col-md-4"><strong>Location:</strong> {{ job.location or '-' }}</div>
+    <div class="col-md-4"><strong>Employment Type:</strong> {{ job.employment_type }}</div>
+    <div class="col-12"><strong>Required Skills:</strong> {{ job.required_skills or '-' }}</div>
+    <div class="col-12"><strong>Description:</strong> {{ job.description or '-' }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">Applicants for {{ job.title }}</div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 small">
+      <thead><tr><th>ID</th><th>Candidate</th><th>Experience</th><th>Expected Salary</th><th>Source</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for c in applicants %}
+        <tr>
+          <td>{{ c.candidate_code }}</td>
+          <td class="fw-semibold">{{ c.full_name }}</td>
+          <td>{{ c.total_experience }} yrs</td>
+          <td>{{ "INR {:,.0f}".format(c.expected_salary) if c.expected_salary else "-" }}</td>
+          <td>{{ c.recruitment_source }}</td>
+          <td><span class="badge badge-soft-primary">{{ c.status }}</span></td>
+          <td><a href="{{ url_for('recruitment.candidate_detail', candidate_id=c.id) }}" class="btn btn-sm btn-outline-primary">View</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center py-3 text-muted">No applicants yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

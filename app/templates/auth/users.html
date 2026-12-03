@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}User Management{% endblock %}
+{% block page_title %}User &amp; Access Management{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-person-plus me-2"></i>Create User Account</div>
+      <div class="card-body">
+        <form method="POST" data-loading>
+          {{ form.hidden_tag() }}
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Full Name</label>
+            {{ form.full_name(class="form-control", placeholder="e.g. Rajesh Kulkarni") }}
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Username</label>
+            {{ form.username(class="form-control", placeholder="e.g. rajesh.k") }}
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Email Address</label>
+            {{ form.email(class="form-control", placeholder="rajesh@yulaconstructions.com") }}
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Role</label>
+            {{ form.role_id(class="form-select") }}
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Link to Employee (optional)</label>
+            {{ form.employee_id(class="form-select") }}
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Initial Password</label>
+            {{ form.password(class="form-control", placeholder="Min 8 characters") }}
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Create Account</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-people me-2"></i>System User Accounts ({{ users|length }})</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>User</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Last Login</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in users %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ u.full_name }}</div>
+                <small class="text-muted">{{ u.username }} &bull; {{ u.email }}</small>
+              </td>
+              <td><span class="badge badge-soft-primary">{{ u.role_display }}</span></td>
+              <td>
+                {% if not u.is_active %}
+                  <span class="badge badge-soft-danger">Inactive</span>
+                {% elif u.is_locked() %}
+                  <span class="badge badge-soft-warning">Locked</span>
+                {% else %}
+                  <span class="badge badge-soft-success">Active</span>
+                {% endif %}
+              </td>
+              <td class="small text-muted">
+                {{ u.last_login_at.strftime('%d %b %Y %H:%M') if u.last_login_at else 'Never' }}
+              </td>
+              <td>
+                <div class="d-flex gap-1 flex-wrap">
+                  {% if u.id != current_user.id %}
+                  <form method="POST" action="{{ url_for('auth.toggle_user_active', user_id=u.id) }}" data-confirm="Change active status for {{ u.username }}?">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-sm btn-outline-{{ 'danger' if u.is_active else 'success' }}">
+                      {{ 'Deactivate' if u.is_active else 'Activate' }}
+                    </button>
+                  </form>
+                  {% endif %}
+                  {% if u.is_locked() %}
+                  <form method="POST" action="{{ url_for('auth.unlock_user', user_id=u.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-sm btn-outline-warning">Unlock</button>
+                  </form>
+                  {% endif %}
+                  <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#resetModal{{ u.id }}">
+                    Reset Pwd
+                  </button>
+                </div>
+
+                <!-- Reset Modal -->
+                <div class="modal fade" id="resetModal{{ u.id }}" tabindex="-1">
+                  <div class="modal-dialog modal-sm">
+                    <div class="modal-content">
+                      <form method="POST" action="{{ url_for('auth.reset_user_password', user_id=u.id) }}">
+                        {{ reset_form.hidden_tag() }}
+                        <div class="modal-header">
+                          <h6 class="modal-title">Reset Password: {{ u.username }}</h6>
+                          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                          <label class="form-label small">New Password</label>
+                          {{ reset_form.new_password(class="form-control form-control-sm", placeholder="Min 8 chars") }}
+                        </div>
+                        <div class="modal-footer">
+                          <button type="submit" class="btn btn-primary btn-sm">Update</button>
+                        </div>
+                      </form>
+                    </div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

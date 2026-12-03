@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+{% if not candidate %}
+<div class="card mb-4 border-primary-subtle">
+  <div class="card-header bg-primary-subtle text-primary fw-semibold">
+    <i class="bi bi-file-earmark-pdf me-2"></i>Step 1 (Optional): Upload Resume PDF to Auto-Extract Fields via PyMuPDF
+  </div>
+  <div class="card-body">
+    <form method="POST" action="{{ url_for('recruitment.parse_resume_prefill') }}" enctype="multipart/form-data" class="row g-2 align-items-center">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-md-8">
+        <input type="file" name="resume_pdf" class="form-control form-control-sm" accept=".pdf" required>
+      </div>
+      <div class="col-md-4">
+        <button type="submit" class="btn btn-sm btn-primary w-100"><i class="bi bi-magic me-1"></i>Extract &amp; Review Resume</button>
+      </div>
+    </form>
+    {% if extracted_preview %}
+      <div class="mt-3 p-2 bg-light border rounded small">
+        <strong>Extracted Text Preview (Verify details below before saving):</strong>
+        <pre class="mb-0 mt-1 small" style="max-height:140px; overflow:auto; white-space:pre-wrap;">{{ extracted_preview }}</pre>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% if duplicates %}
+<div class="alert alert-warning">
+  <h6 class="fw-bold"><i class="bi bi-exclamation-triangle me-1"></i>Potential Duplicate Candidates Detected</h6>
+  <ul class="mb-2 small">
+    {% for d in duplicates %}
+    <li>
+      <a href="{{ url_for('recruitment.candidate_detail', candidate_id=d.id) }}" target="_blank">{{ d.candidate_code }} - {{ d.full_name }}</a>
+      ({{ d.email }} | {{ d.mobile }} | Status: {{ d.status }})
+    </li>
+    {% endfor %}
+  </ul>
+  <small>Review the existing record(s) or check the duplicate confirmation box at the bottom of the form to proceed.</small>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header">{{ title }}</div>
+  <div class="card-body">
+    <form method="POST" enctype="multipart/form-data" data-loading>
+      {{ form.hidden_tag() }}
+      <input type="hidden" name="staged_resume" value="{{ staged_resume or '' }}">
+      <input type="hidden" name="staged_resume_original" value="{{ staged_resume_original or '' }}">
+
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Full Name *</label>
+          {{ form.full_name(class="form-control") }}
+          {% for e in form.full_name.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Mobile Number *</label>
+          {{ form.mobile(class="form-control") }}
+          {% for e in form.mobile.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Email Address *</label>
+          {{ form.email(class="form-control") }}
+          {% for e in form.email.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Gender</label>
+          {{ form.gender(class="form-select") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Date of Birth</label>
+          {{ form.date_of_birth(class="form-control") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Qualification</label>
+          {{ form.qualification(class="form-control", placeholder="e.g. B.E. Civil") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Specialization</label>
+          {{ form.specialization(class="form-control", placeholder="e.g. Structural") }}
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Total Experience (Years)</label>
+          {{ form.total_experience(class="form-control", step="0.5") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Current Company</label>
+          {{ form.current_company(class="form-control") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Current Designation</label>
+          {{ form.current_designation(class="form-control") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Notice Period</label>
+          {{ form.notice_period(class="form-control", placeholder="e.g. 30 Days / Immediate") }}
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Current Salary (INR/mo)</label>
+          {{ form.current_salary(class="form-control") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Expected Salary (INR/mo)</label>
+          {{ form.expected_salary(class="form-control") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Vacancy (Job Opening)</label>
+          {{ form.job_opening_id(class="form-select") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Applied Position *</label>
+          {{ form.applied_position(class="form-control") }}
+          {% for e in form.applied_position.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Recruitment Source *</label>
+          {{ form.recruitment_source(class="form-select") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Source Details</label>
+          {{ form.source_details(class="form-control", placeholder="e.g. Referred by...") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Registration Date *</label>
+          {{ form.registration_date(class="form-control") }}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Assigned HR</label>
+          {{ form.assigned_hr_id(class="form-select") }}
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Resume PDF {% if staged_resume_original %}(Attached: {{ staged_resume_original }}){% endif %}</label>
+          {{ form.resume_file(class="form-control", accept=".pdf") }}
+          {% for e in form.resume_file.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">HR Remarks</label>
+          {{ form.remarks(class="form-control", rows="2") }}
+        </div>
+
+        {% if duplicates %}
+        <div class="col-12">
+          <div class="form-check">
+            {{ form.allow_duplicate(class="form-check-input") }}
+            <label class="form-check-label text-danger fw-semibold" for="allow_duplicate">
+              {{ form.allow_duplicate.label.text }}
+            </label>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check2 me-1"></i>Save Candidate</button>
+        <a href="{{ url_for('recruitment.candidate_list') }}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
